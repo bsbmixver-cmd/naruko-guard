@@ -1,0 +1,44 @@
+# Naruko Guard Configuration
+# Copy to /etc/naruko-guard/config.toml and edit
+
+[general]
+log_file = "/var/log/naruko-guard/guard.log"
+log_level = "info"    # debug, info, error
+
+[api]
+listen = "127.0.0.1:19840"
+token = "CHANGE_ME_TO_A_RANDOM_TOKEN"
+
+[canary]
+enabled = true
+state_dir = "/var/lib/naruko-states"  # directory containing state-*.json files
+stale_threshold_sec = 600  # 10 minutes
+
+[discord]
+webhook_url = ""  # https://discord.com/api/webhooks/xxx/yyy
+rate_limit_sec = 300
+
+[wazuh]
+enabled = false                    # Set to true when Wazuh agent is installed
+log_format = "json"                # Alert log format (json only for now)
+# When enabled, canary alerts are written as structured JSON to guard.log.
+# Wazuh reads guard.log via <localfile> and triggers active response.
+# See config/wazuh/ for naruko_rules.xml and ossec.conf examples.
+
+[[disk]]
+serial = "YOUR_DISK_SERIAL"
+name = "Backup1"
+
+# [[disk]]
+# serial = "ANOTHER_SERIAL"
+# name = "Backup2"
+
+[[schedule]]
+disk = "YOUR_DISK_SERIAL"
+mount_at = "02:00"
+unmount_at = "04:00"
+weekdays = [0, 1, 2, 3, 4, 5, 6]  # every day
+
+[io_guard]
+timeout_sec = 300
+poll_interval_sec = 10

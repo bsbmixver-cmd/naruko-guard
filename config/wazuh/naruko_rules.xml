@@ -1,0 +1,13 @@
+<!-- Naruko Guard custom rules for Wazuh
+     Install to: /var/ossec/etc/rules/naruko_rules.xml
+     Then restart Wazuh Manager: systemctl restart wazuh-manager -->
+
+<group name="naruko,">
+  <rule id="100100" level="15">
+    <decoded_as>json</decoded_as>
+    <field name="source">naruko-guard</field>
+    <field name="event">ransomware_detected</field>
+    <description>Naruko Guard: ransomware detected, backup disk disconnected</description>
+    <group>naruko,ransomware,</group>
+  </rule>
+</group>

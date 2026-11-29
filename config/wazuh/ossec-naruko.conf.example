@@ -1,0 +1,18 @@
+<!-- Naruko Guard Wazuh integration — ossec.conf snippets
+     Add these sections to /var/ossec/etc/ossec.conf on the Wazuh agent
+     where naruko-guard runs. -->
+
+<!-- 1. Log collection: Monitor naruko-guard's JSON log -->
+<localfile>
+  <log_format>json</log_format>
+  <location>/var/log/naruko-guard/guard.log</location>
+</localfile>
+
+<!-- 2. Active response: Block network on ransomware detection
+     Add this to ossec.conf on the Wazuh MANAGER. -->
+<active-response>
+  <command>firewall-drop</command>
+  <location>local</location>
+  <rules_id>100100</rules_id>
+  <timeout>3600</timeout>
+</active-response>

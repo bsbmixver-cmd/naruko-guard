@@ -1,0 +1,23 @@
+# Test configuration for USB memory stick
+[general]
+log_file = "/tmp/naruko-guard-test.log"
+log_level = "debug"
+
+[api]
+listen = "127.0.0.1:19840"
+token = "test-token-12345"
+
+[canary]
+enabled = false
+
+[discord]
+webhook_url = ""
+rate_limit_sec = 60
+
+[[disk]]
+serial = "USB DISK 3.0"
+name = "TestUSB"
+
+[io_guard]
+timeout_sec = 30
+poll_interval_sec = 5
