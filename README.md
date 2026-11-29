@@ -13,7 +13,7 @@
    異常があればalert                       |
                                           +-- 異常検知 → 全ディスク緊急アンマウント
                                           +-- スケジュールでマウント/アンマウント
-                                          +-- Discord Webhook通知
+                                          +-- メール/Discord通知
                                           +-- CLI / REST APIでディスク操作
 ```
 
@@ -27,7 +27,8 @@
 - **I/O完了待ち** -- アンマウント前にディスクI/Oの完了を待機（タイムアウト付き）
 - **スケジュール制御** -- 曜日・時刻指定でマウント/アンマウントを自動化
 - **マウント拒否** -- アラート中はマウント操作を自動拒否
-- **Discord通知** -- マウント/アンマウント/アラート等のイベントをWebhookで通知（レート制限付き）
+- **メール通知（デフォルト）** -- SMTP経由でイベントをメール通知（レート制限付き）
+- **Discord通知（オプション）** -- Discord Webhookでの通知も可能
 - **複数ホスト対応** -- 複数のCanaryホストの状態を集約監視
 - **REST API + CLI** -- デーモンにAPIサーバーを内蔵。CLIはAPIクライアントとして動作
 - **Wazuh連携** -- アラートをWazuh形式で出力可能（SIEM連携）
@@ -99,10 +100,22 @@ enabled             = true                       # Canary監視の有効/無効
 state_dir           = "/var/log/naruko-guard"    # state-*.json の格納ディレクトリ
 stale_threshold_sec = 600                        # この秒数更新がなければstale判定（デフォルト: 600）
 
-# --- Discord通知 ---
-[discord]
-webhook_url    = ""    # Discord Webhook URL（空欄で通知無効）
+# --- メール通知（デフォルト） ---
+[email]
+enabled        = true
+smtp_host      = "smtp.gmail.com"
+smtp_port      = 587
+username       = "your-email@gmail.com"
+password       = "your-app-password"
+from           = "naruko-guard@example.com"
+to             = ["admin@example.com"]
 rate_limit_sec = 60    # 同種イベントの通知間隔（秒）
+
+# --- Discord通知（オプション） ---
+[discord]
+enabled        = false   # 使う場合は true にして webhook_url を設定
+webhook_url    = ""
+rate_limit_sec = 60
 
 # --- Wazuh連携（オプション） ---
 [wazuh]
@@ -275,7 +288,7 @@ sudo systemctl status naruko-guard
    - 囮ファイルが削除された場合
 5. Alert遷移と同時に:
    - マウント中の全ディスクを緊急アンマウント
-   - Discordへ緊急通知を送信
+   - メール（およびDiscord有効時はDiscord）へ緊急通知を送信
    - 以降のマウント操作を拒否
 6. `reset-alert` コマンドで手動解除するまでAlert状態が維持される
 
