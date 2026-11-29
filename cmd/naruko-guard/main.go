@@ -70,8 +70,25 @@ func runDaemon() {
 	log := logger.New(cfg.General.LogFile, cfg.General.LogLevel)
 	log.Info("naruko-guard starting", "version", version, "config", *configPath)
 
-	// Setup Discord notifier
-	discord := notify.NewDiscord(cfg.Discord.WebhookURL, cfg.Discord.RateLimitSec, log)
+	// Setup notifiers
+	var notifiers []notify.Notifier
+	if cfg.Email.Enabled {
+		notifiers = append(notifiers, notify.NewEmail(notify.EmailConfig{
+			Host:         cfg.Email.SMTPHost,
+			Port:         cfg.Email.SMTPPort,
+			Username:     cfg.Email.Username,
+			Password:     cfg.Email.Password,
+			From:         cfg.Email.From,
+			To:           cfg.Email.To,
+			RateLimitSec: cfg.Email.RateLimitSec,
+		}, log))
+		log.Info("email notifier enabled")
+	}
+	if cfg.Discord.Enabled && cfg.Discord.WebhookURL != "" {
+		notifiers = append(notifiers, notify.NewDiscord(cfg.Discord.WebhookURL, cfg.Discord.RateLimitSec, log))
+		log.Info("discord notifier enabled")
+	}
+	notifier := notify.NewMulti(log, notifiers...)
 
 	// Setup Wazuh alert writer
 	wazuhWriter := wazuh.NewWriter(log, cfg.Wazuh.Enabled)
@@ -91,7 +108,7 @@ func runDaemon() {
 			cfg.Canary.StaleThresholdSec,
 			log,
 			func(status canary.Status, message string) {
-				handleCanaryAlert(status, message, discord, diskCtrl, wazuhWriter, log)
+				handleCanaryAlert(status, message, notifier, diskCtrl, wazuhWriter, log)
 			},
 		)
 	} else {
@@ -107,10 +124,10 @@ func runDaemon() {
 
 	// Mount/unmount functions with canary check
 	mountFn := func(serial string) error {
-		return doMount(serial, monitor, diskCtrl, discord, log)
+		return doMount(serial, monitor, diskCtrl, notifier, log)
 	}
 	unmountFn := func(ctx context.Context, serial string) error {
-		return doUnmount(ctx, serial, diskCtrl, discord, log)
+		return doUnmount(ctx, serial, diskCtrl, notifier, log)
 	}
 	statusFn := func() api.StatusResponse {
 		return getStatus(monitor, diskCtrl)
@@ -133,14 +150,14 @@ func runDaemon() {
 		if action == schedule.ActionMount {
 			err := mountFn(diskSerial)
 			if err != nil {
-				discord.Notify(notify.Event{
+				notifier.Notify(notify.Event{
 					Type:      notify.EventMountFailed,
 					Disk:      diskSerial,
 					Message:   fmt.Sprintf("Scheduled mount failed: %v", err),
 					Timestamp: time.Now(),
 				})
 			} else {
-				discord.Notify(notify.Event{
+				notifier.Notify(notify.Event{
 					Type:      notify.EventScheduleMount,
 					Disk:      diskSerial,
 					Message:   "Scheduled mount completed",
@@ -153,14 +170,14 @@ func runDaemon() {
 		defer cancel()
 		err := unmountFn(ctx, diskSerial)
 		if err != nil {
-			discord.Notify(notify.Event{
+			notifier.Notify(notify.Event{
 				Type:      notify.EventUnmountFailed,
 				Disk:      diskSerial,
 				Message:   fmt.Sprintf("Scheduled unmount failed: %v", err),
 				Timestamp: time.Now(),
 			})
 		} else {
-			discord.Notify(notify.Event{
+			notifier.Notify(notify.Event{
 				Type:      notify.EventScheduleUnmount,
 				Disk:      diskSerial,
 				Message:   "Scheduled unmount completed",
@@ -203,14 +220,14 @@ func runDaemon() {
 	log.Info("naruko-guard stopped")
 }
 
-func doMount(serial string, monitor *canary.Monitor, diskCtrl *disk.Controller, discord *notify.Discord, log *slog.Logger) error {
+func doMount(serial string, monitor *canary.Monitor, diskCtrl *disk.Controller, notifier notify.Notifier, log *slog.Logger) error {
 	// FR-4: Check canary status before mount
 	status := monitor.Status()
 	switch status {
 	case canary.StatusAlert:
 		msg := fmt.Sprintf("Mount denied for %s: Canary anomaly detected", serial)
 		log.Warn(msg)
-		discord.Notify(notify.Event{
+		notifier.Notify(notify.Event{
 			Type:      notify.EventMountDenied,
 			Disk:      serial,
 			Message:   msg,
@@ -231,10 +248,10 @@ func doMount(serial string, monitor *canary.Monitor, diskCtrl *disk.Controller, 
 	return nil
 }
 
-func doUnmount(ctx context.Context, serial string, diskCtrl *disk.Controller, discord *notify.Discord, log *slog.Logger) error {
+func doUnmount(ctx context.Context, serial string, diskCtrl *disk.Controller, notifier notify.Notifier, log *slog.Logger) error {
 	if err := diskCtrl.Unmount(ctx, serial); err != nil {
 		if err.Error() != "" && ctx.Err() == nil {
-			discord.Notify(notify.Event{
+			notifier.Notify(notify.Event{
 				Type:      notify.EventIOTimeout,
 				Disk:      serial,
 				Message:   fmt.Sprintf("Unmount aborted: %v", err),
@@ -248,11 +265,11 @@ func doUnmount(ctx context.Context, serial string, diskCtrl *disk.Controller, di
 	return nil
 }
 
-func handleCanaryAlert(status canary.Status, message string, discord *notify.Discord, diskCtrl *disk.Controller, wazuhWriter *wazuh.Writer, log *slog.Logger) {
+func handleCanaryAlert(status canary.Status, message string, notifier notify.Notifier, diskCtrl *disk.Controller, wazuhWriter *wazuh.Writer, log *slog.Logger) {
 	switch status {
 	case canary.StatusAlert:
 		log.Error("CANARY ALERT", "message", message)
-		discord.Notify(notify.Event{
+		notifier.Notify(notify.Event{
 			Type:      notify.EventEmergencyUnmount,
 			Message:   message,
 			Timestamp: time.Now(),
@@ -268,7 +285,7 @@ func handleCanaryAlert(status canary.Status, message string, discord *notify.Dis
 			}
 			if len(errs) == 0 {
 				guardAction = "disk_disconnected"
-				discord.Notify(notify.Event{
+				notifier.Notify(notify.Event{
 					Type:      notify.EventEmergencyUnmount,
 					Message:   "All disks safely unmounted after canary alert",
 					Timestamp: time.Now(),
@@ -281,14 +298,14 @@ func handleCanaryAlert(status canary.Status, message string, discord *notify.Dis
 		wazuhWriter.WriteAlert("anomaly", message, guardAction, "", "")
 	case canary.StatusDown:
 		log.Warn("canary down", "message", message)
-		discord.Notify(notify.Event{
+		notifier.Notify(notify.Event{
 			Type:      notify.EventCanaryDown,
 			Message:   message,
 			Timestamp: time.Now(),
 		})
 	case canary.StatusStale:
 		log.Warn("canary stale", "message", message)
-		discord.Notify(notify.Event{
+		notifier.Notify(notify.Event{
 			Type:      notify.EventCanaryStale,
 			Message:   message,
 			Timestamp: time.Now(),

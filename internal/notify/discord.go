@@ -54,6 +54,8 @@ func NewDiscord(webhookURL string, rateLimitSec int, logger *slog.Logger) *Disco
 	}
 }
 
+func (d *Discord) Name() string { return "discord" }
+
 func (d *Discord) Notify(event Event) error {
 	if d.webhookURL == "" {
 		return nil

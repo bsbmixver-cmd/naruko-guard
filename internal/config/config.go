@@ -11,6 +11,7 @@ type Config struct {
 	General  GeneralConfig    `toml:"general"`
 	API      APIConfig        `toml:"api"`
 	Canary   CanaryConfig     `toml:"canary"`
+	Email    EmailConfig      `toml:"email"`
 	Discord  DiscordConfig    `toml:"discord"`
 	Wazuh    WazuhConfig      `toml:"wazuh"`
 	Disk     []DiskConfig     `toml:"disk"`
@@ -34,7 +35,19 @@ type CanaryConfig struct {
 	StaleThresholdSec int    `toml:"stale_threshold_sec"`
 }
 
+type EmailConfig struct {
+	Enabled      bool     `toml:"enabled"`
+	SMTPHost     string   `toml:"smtp_host"`
+	SMTPPort     int      `toml:"smtp_port"`
+	Username     string   `toml:"username"`
+	Password     string   `toml:"password"`
+	From         string   `toml:"from"`
+	To           []string `toml:"to"`
+	RateLimitSec int      `toml:"rate_limit_sec"`
+}
+
 type DiscordConfig struct {
+	Enabled      bool   `toml:"enabled"`
 	WebhookURL   string `toml:"webhook_url"`
 	RateLimitSec int    `toml:"rate_limit_sec"`
 }
@@ -88,7 +101,13 @@ func Load(path string) (*Config, error) {
 			Enabled:           true,
 			StaleThresholdSec: 600,
 		},
+		Email: EmailConfig{
+			Enabled:      true,
+			SMTPPort:     587,
+			RateLimitSec: 300,
+		},
 		Discord: DiscordConfig{
+			Enabled:      false,
 			RateLimitSec: 300,
 		},
 		Wazuh: WazuhConfig{

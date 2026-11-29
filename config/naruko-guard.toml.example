@@ -14,8 +14,19 @@ enabled = true
 state_dir = "/var/lib/naruko-states"  # directory containing state-*.json files
 stale_threshold_sec = 600  # 10 minutes
 
+[email]
+enabled = true
+smtp_host = "smtp.gmail.com"
+smtp_port = 587
+username = "your-email@gmail.com"
+password = "your-app-password"      # Gmail: use App Password, not account password
+from = "naruko-guard@example.com"
+to = ["admin@example.com"]
+rate_limit_sec = 300
+
 [discord]
-webhook_url = ""  # https://discord.com/api/webhooks/xxx/yyy
+enabled = false                     # Optional: set to true + webhook_url to enable
+webhook_url = ""                    # https://discord.com/api/webhooks/xxx/yyy
 rate_limit_sec = 300
 
 [wazuh]

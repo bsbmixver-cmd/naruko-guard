@@ -10,7 +10,11 @@ token = "test-token-12345"
 [canary]
 enabled = false
 
+[email]
+enabled = false
+
 [discord]
+enabled = false
 webhook_url = ""
 rate_limit_sec = 60
 
