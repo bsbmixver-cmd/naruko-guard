@@ -10,14 +10,14 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/mizutani-kikaku/naruko-guard/internal/api"
-	"github.com/mizutani-kikaku/naruko-guard/internal/canary"
-	"github.com/mizutani-kikaku/naruko-guard/internal/config"
-	"github.com/mizutani-kikaku/naruko-guard/internal/disk"
-	"github.com/mizutani-kikaku/naruko-guard/internal/logger"
-	"github.com/mizutani-kikaku/naruko-guard/internal/notify"
-	"github.com/mizutani-kikaku/naruko-guard/internal/schedule"
-	"github.com/mizutani-kikaku/naruko-guard/internal/wazuh"
+	"github.com/bsbmixver-cmd/naruko-guard/internal/api"
+	"github.com/bsbmixver-cmd/naruko-guard/internal/canary"
+	"github.com/bsbmixver-cmd/naruko-guard/internal/config"
+	"github.com/bsbmixver-cmd/naruko-guard/internal/disk"
+	"github.com/bsbmixver-cmd/naruko-guard/internal/logger"
+	"github.com/bsbmixver-cmd/naruko-guard/internal/notify"
+	"github.com/bsbmixver-cmd/naruko-guard/internal/schedule"
+	"github.com/bsbmixver-cmd/naruko-guard/internal/wazuh"
 )
 
 var version = "dev"

@@ -7,7 +7,7 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/mizutani-kikaku/naruko-guard/internal/api"
+	"github.com/bsbmixver-cmd/naruko-guard/internal/api"
 )
 
 type cliClient struct {

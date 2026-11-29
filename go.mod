@@ -1,4 +1,4 @@
-module github.com/mizutani-kikaku/naruko-guard
+module github.com/bsbmixver-cmd/naruko-guard
 
 go 1.27.2
 

@@ -39,7 +39,7 @@
 ### 1. ビルド
 
 ```bash
-git clone https://github.com/mizutani-kikaku/naruko-guard.git
+git clone https://github.com/bsbmixver-cmd/naruko-guard.git
 cd naruko-guard
 go build -o naruko-guard ./cmd/naruko-guard/
 ```
