@@ -22,6 +22,8 @@ func Handler(cfg Config) http.Handler {
 			return
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		tmpl.Execute(w, cfg)
+		if err := tmpl.Execute(w, cfg); err != nil {
+			http.Error(w, "internal server error", http.StatusInternalServerError)
+		}
 	})
 }
