@@ -8,6 +8,8 @@ import (
 	"net/http"
 	"strings"
 	"time"
+
+	"github.com/bsbmixver-cmd/naruko-guard/internal/web"
 )
 
 type MountFunc func(serial string) error
@@ -66,6 +68,9 @@ func (s *Server) Start() error {
 	mux.HandleFunc("POST /api/v1/reset-alert", s.authMiddleware(s.handleResetAlert)) // FIX穴3
 	mux.HandleFunc("GET /api/v1/status", s.authMiddleware(s.handleStatus))
 	mux.HandleFunc("GET /api/v1/status/", s.authMiddleware(s.handleDiskStatus))
+
+	// Web UI (no auth — localhost only, token injected into page)
+	mux.Handle("/", web.Handler(web.Config{Token: s.token}))
 
 	// Ensure localhost-only binding
 	host, _, _ := net.SplitHostPort(s.listen)
